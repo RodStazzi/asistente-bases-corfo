@@ -144,8 +144,32 @@ def _agregar_fuentes_herramienta(fuentes: list[Fuente], ids: list[str], cfg: Con
             presentes.add(sid)
 
 
-def _contexto(resultados: list[Resultado]) -> str:
-    bloques = [f"[{r.seccion.id}] (numeral {r.seccion.numeral}) {r.seccion.titulo}: {r.seccion.texto}" for r in resultados]
+# Secciones que respaldan cada herramienta: se entregan al modelo aunque la búsqueda no las priorice.
+FUENTES_HERRAMIENTA = {
+    "calcular_plazo_matricula": ["sec-17"],
+    "calcular_asistencia": ["sec-09", "sec-22"],
+    "verificar_requisitos": ["sec-11", "web-01"],
+}
+
+
+def _secciones_contexto(resultados: list[Resultado], relevante: bool, intento: tuple | None, cfg: Config) -> list:
+    """Recuperadas + las que las actualizan + las que respaldan la herramienta detectada, sin repetir."""
+    ids = [r.seccion.id for r in resultados] if relevante else []
+    for sid in list(ids):
+        sec = seccion_por_id(cfg.corpus_path, sid)
+        if sec and sec.actualizada_por:
+            ids.append(sec.actualizada_por)
+    if intento:
+        ids += FUENTES_HERRAMIENTA.get(intento[0], [])
+    vistos = list(dict.fromkeys(ids))
+    return [s for s in (seccion_por_id(cfg.corpus_path, i) for i in vistos) if s]
+
+
+def _contexto(secciones: list) -> str:
+    bloques = []
+    for s in secciones:
+        nota = f" [DESACTUALIZADA: usa el dato de {s.actualizada_por}]" if s.actualizada_por else ""
+        bloques.append(f"[{s.id}] (numeral {s.numeral}) {s.titulo}{nota}: {s.texto}")
     return "\n\n".join(bloques)
 
 
@@ -180,34 +204,46 @@ def responder(pregunta: str, cfg: Config, cliente: ClienteGemini | None = None) 
 
     aviso = None
     if cliente is not None:
+        secciones = _secciones_contexto(resultados, relevante, intento, cfg)
+        _agregar_fuentes_herramienta(fuentes, [x.id for x in secciones], cfg, pregunta)
         try:
             texto, llamadas = cliente.conversar(
                 INSTRUCCION,
-                f"Fragmentos:\n{_contexto(resultados if relevante else [])}\n\nPregunta: {pregunta}",
+                f"Fragmentos:\n{_contexto(secciones)}\n\nPregunta: {pregunta}",
                 herramientas.DECLARACIONES,
                 herramientas.ejecutar,
             )
+        except ErrorLLM as e:
+            aviso = f"Modo extractivo: {e}. La respuesta muestra los fragmentos más relevantes sin redactar."
+        else:
             usada = None
             if llamadas:
                 nombre, args, res = llamadas[-1]
                 usada = HerramientaUsada(nombre=nombre, argumentos=args, resultado=res)
                 _agregar_fuentes_herramienta(fuentes, res.get("fuentes", []), cfg, pregunta)
-            permitidas = {f.id for f in fuentes}
-            citadas = list(dict.fromkeys(PATRON_CITA.findall(texto)))
-            invalidas = [c for c in citadas if c not in permitidas]
-            citas = [c for c in citadas if c in permitidas]
-            if invalidas:
-                texto = PATRON_CITA.sub(lambda m: m.group(0) if m.group(1) in permitidas else "", texto)
-            tipo = "abstencion" if "no consta en las fuentes" in texto.lower() and not citas else "respuesta"
-            if tipo == "respuesta" and not citas and usada is None:
-                # Sin citas no hay trazabilidad: se rebaja a abstención.
-                texto, tipo = ABSTENCION, "abstencion"
-            return Respuesta(respuesta=texto, tipo=tipo, modo="llm",
-                             confianza=_confianza(tipo, usada is not None, resultados, not invalidas),
-                             citas=citas, fuentes=fuentes if tipo == "respuesta" else [],
-                             herramienta=usada, latencia_ms=ms())
-        except ErrorLLM as e:
-            aviso = f"Modo extractivo: {e}. La respuesta muestra los fragmentos más relevantes sin redactar."
+            if intento and (usada is None or "error" in usada.resultado):
+                # La pregunta pedía un cálculo y el modelo no lo hizo bien: se calcula con reglas fijas.
+                aviso = "El modelo no usó la herramienta de cálculo; el resultado se obtuvo con reglas fijas."
+            else:
+                permitidas = {f.id for f in fuentes}
+                citadas = list(dict.fromkeys(PATRON_CITA.findall(texto)))
+                invalidas = [c for c in citadas if c not in permitidas]
+                citas = [c for c in citadas if c in permitidas]
+                if invalidas:
+                    texto = PATRON_CITA.sub(lambda m: m.group(0) if m.group(1) in permitidas else "", texto)
+                if usada is not None and not citas:
+                    # El cálculo se respalda en las secciones de la regla aunque el modelo no las cite.
+                    citas = [c for c in usada.resultado.get("fuentes", []) if c in permitidas]
+                    texto = texto.rstrip() + " " + " ".join(f"[{c}]" for c in citas)
+                tipo = "abstencion" if "no consta en las fuentes" in texto.lower() and not citas else "respuesta"
+                if tipo == "respuesta" and not citas:
+                    # Sin citas no hay trazabilidad: se rebaja a abstención.
+                    texto, tipo = ABSTENCION, "abstencion"
+                usadas_ids = set(citas)
+                fuentes_resp = sorted(fuentes, key=lambda f: f.id not in usadas_ids) if tipo == "respuesta" else []
+                return Respuesta(respuesta=texto, tipo=tipo, modo="llm",
+                                 confianza=_confianza(tipo, usada is not None, resultados, not invalidas),
+                                 citas=citas, fuentes=fuentes_resp, herramienta=usada, latencia_ms=ms())
 
     # ---- modo extractivo (sin modelo o con el modelo caído)
     if intento:

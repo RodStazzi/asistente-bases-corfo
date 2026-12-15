@@ -58,3 +58,28 @@ def test_pregunta_ajena_no_llama_al_modelo():
     cliente, pedidos = cliente_simulado([])
     r = responder("¿Cuál es la capital de Francia?", CFG, cliente)
     assert r.tipo == "abstencion" and pedidos == []
+
+
+def test_si_el_modelo_no_usa_la_herramienta_se_calcula_con_reglas():
+    cliente, _ = cliente_simulado([(200, texto("No consta en las fuentes cargadas."))])
+    r = responder("Si el correo de matrícula me llega el 21 de diciembre, ¿hasta cuándo puedo pagar?", CFG, cliente)
+    assert r.herramienta.nombre == "calcular_plazo_matricula"
+    assert "29-12-2026" in r.respuesta and r.citas == ["sec-17"]
+    assert "reglas fijas" in r.aviso
+
+
+def test_herramienta_sin_citas_recibe_las_de_la_regla():
+    llamada = {"candidates": [{"content": {"role": "model", "parts": [
+        {"functionCall": {"name": "calcular_asistencia", "args": {"horas_asistidas": 100}}}]}}]}
+    cliente, _ = cliente_simulado([(200, llamada), (200, texto("Tendrías 71,4% de asistencia, bajo el mínimo."))])
+    r = responder("Si falto 40 horas al curso, ¿apruebo por asistencia?", CFG, cliente)
+    assert r.modo == "llm" and r.citas == ["sec-09", "sec-22"]
+    assert r.respuesta.endswith("[sec-09] [sec-22]")
+
+
+def test_seccion_desactualizada_va_con_su_reemplazo():
+    cliente, pedidos = cliente_simulado([(200, texto("Cierra el 15/12/2026 a las 15:00 [web-02]."))])
+    r = responder("¿Hasta cuándo puedo postular?", CFG, cliente)
+    enviado = pedidos[0]["contents"][0]["parts"][0]["text"]
+    assert "[web-02]" in enviado and "DESACTUALIZADA" in enviado
+    assert r.citas == ["web-02"]
