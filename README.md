@@ -2,7 +2,7 @@
 
 Responde preguntas sobre el procedimiento de postulación del diplomado *Desarrollador Fullstack de Agentes Conversacionales de Sistemas de IA* (código 26PFC-303139). **Cada respuesta cita la sección exacta** de donde sale el dato. Si el documento no lo dice, el asistente lo reconoce en vez de inventar. Los cálculos (plazo de matrícula, asistencia, requisitos) los hace código Python determinista, no el modelo.
 
-**Demo:** `https://<tu-servicio>.onrender.com` · **API:** `/docs`
+**Demo:** `https://asistente-bases-corfo.onrender.com` · **API:** `/docs`
 
 ## Cómo funciona
 
