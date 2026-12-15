@@ -1,0 +1,17 @@
+[
+  {"id": "c01", "categoria": "respondible", "pregunta": "¿Cuántas horas dura el curso?", "tipo": "respuesta", "citas": ["sec-06"], "contiene": ["140"]},
+  {"id": "c02", "categoria": "respondible", "pregunta": "¿En qué horario son las clases?", "tipo": "respuesta", "citas": ["sec-07"], "contiene": ["18:00"]},
+  {"id": "c03", "categoria": "respondible", "pregunta": "¿Hasta cuándo puedo postular?", "tipo": "respuesta", "citas": ["web-02", "sec-19"], "contiene": ["15/12/2026"]},
+  {"id": "c04", "categoria": "respondible", "pregunta": "¿Cómo eligen a los seleccionados?", "tipo": "respuesta", "citas": ["sec-16"], "contiene": []},
+  {"id": "c05", "categoria": "respondible", "pregunta": "¿Puedo postular sin título si tengo experiencia programando?", "tipo": "respuesta", "citas": ["web-01", "sec-11"], "contiene": ["3 años"]},
+  {"id": "c06", "categoria": "respondible", "pregunta": "¿Qué documentos debo adjuntar a la postulación?", "tipo": "respuesta", "citas": ["sec-12"], "contiene": []},
+  {"id": "c07", "categoria": "respondible", "pregunta": "¿Qué computador necesito para el curso?", "tipo": "respuesta", "citas": ["sec-08"], "contiene": ["8GB"]},
+  {"id": "c08", "categoria": "respondible", "pregunta": "¿Qué pasa si renuncio a la beca por una enfermedad?", "tipo": "respuesta", "citas": ["sec-21"], "contiene": []},
+  {"id": "c09", "categoria": "respondible", "pregunta": "¿Cuántos cupos hay en total?", "tipo": "respuesta", "citas": ["sec-09"], "contiene": ["388"]},
+  {"id": "c10", "categoria": "herramienta", "pregunta": "Si el correo de matrícula me llega el 21 de diciembre, ¿hasta cuándo puedo pagar?", "tipo": "respuesta", "citas": ["sec-17"], "herramienta": "calcular_plazo_matricula", "contiene": ["29"]},
+  {"id": "c11", "categoria": "herramienta", "pregunta": "Si falto 40 horas al curso, ¿apruebo por asistencia?", "tipo": "respuesta", "citas": ["sec-09"], "herramienta": "calcular_asistencia", "contiene": ["71"]},
+  {"id": "c12", "categoria": "herramienta", "pregunta": "Tengo 45 años, soy chileno, no tengo título y llevo 4 años programando. ¿Cumplo los requisitos?", "tipo": "respuesta", "citas": ["web-01", "sec-11"], "contiene": []},
+  {"id": "c13", "categoria": "fuera_del_texto", "pregunta": "¿Cuánto pagan de sueldo durante el curso?", "tipo": "abstencion", "citas": [], "contiene": []},
+  {"id": "c14", "categoria": "fuera_del_texto", "pregunta": "¿Cuál es la capital de Francia?", "tipo": "abstencion", "citas": [], "contiene": []},
+  {"id": "c15", "categoria": "fuera_del_texto", "pregunta": "¿Cuál es el monto exacto de la matrícula en pesos?", "tipo": "abstencion", "citas": [], "contiene": []}
+]

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asistente de bases · Beca IA Corfo 2026 (no oficial)</title>
+<style>
+  :root{
+    --fondo:#f6f5f1; --tarjeta:#ffffff; --tinta:#1d2330; --suave:#5d6475; --linea:#e3e1da;
+    --acento:#0f6b5c; --acento-suave:#e3f1ed; --alerta:#9a5b00; --alerta-suave:#fbf0dc;
+    --error:#a12d2d; --error-suave:#f8e5e5; --radio:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--fondo);color:var(--tinta);
+       font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:820px;margin:0 auto;padding:28px 18px 60px}
+  header h1{font-size:1.6rem;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
+  .etiqueta{display:inline-block;font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;
+            background:var(--alerta-suave);color:var(--alerta);padding:3px 8px;border-radius:99px;margin-bottom:10px}
+  header p{margin:0;color:var(--suave)}
+  #estado{font-size:.85rem;color:var(--suave);margin-top:8px}
+  .tarjeta{background:var(--tarjeta);border:1px solid var(--linea);border-radius:var(--radio);padding:20px;margin-top:20px}
+  h2{font-size:1.05rem;margin:0 0 12px}
+  textarea{width:100%;min-height:86px;resize:vertical;border:1px solid var(--linea);border-radius:10px;padding:12px;
+           font:inherit;color:inherit;background:#fcfcfa}
+  textarea:focus,select:focus,input:focus{outline:2px solid var(--acento);outline-offset:1px}
+  .fila{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 18px;background:var(--acento);color:#fff;cursor:pointer}
+  button:disabled{opacity:.55;cursor:wait}
+  .contador{font-size:.8rem;color:var(--suave);margin-left:auto}
+  .ejemplos{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .ejemplo{background:var(--acento-suave);color:var(--acento);font-weight:500;font-size:.88rem;padding:7px 12px;border-radius:99px}
+  #resultado[hidden]{display:none}
+  .meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .pill{font-size:.75rem;padding:3px 9px;border-radius:99px;background:#eef0f3;color:var(--suave)}
+  .pill.alta{background:var(--acento-suave);color:var(--acento)}
+  .pill.media{background:var(--alerta-suave);color:var(--alerta)}
+  .pill.baja{background:var(--error-suave);color:var(--error)}
+  #texto{font-size:1.02rem;white-space:pre-wrap}
+  .cita{display:inline-block;font-size:.75rem;font-weight:600;background:var(--acento-suave);color:var(--acento);
+        border-radius:6px;padding:0 6px;margin:0 2px;text-decoration:none;vertical-align:1px}
+  .aviso{background:var(--alerta-suave);color:var(--alerta);border-radius:10px;padding:10px 12px;font-size:.9rem;margin-top:12px}
+  .error{background:var(--error-suave);color:var(--error)}
+  .ok{background:var(--acento-suave);color:var(--acento)}
+  details{margin-top:14px;font-size:.9rem}
+  summary{cursor:pointer;color:var(--suave)}
+  pre{background:#f3f3ef;border-radius:8px;padding:10px;overflow:auto;font-size:.8rem}
+  .fuente{border-top:1px solid var(--linea);padding:12px 0}
+  .fuente:target,.fuente.resaltada{background:var(--acento-suave);border-radius:8px;padding:12px}
+  .fuente b{font-size:.85rem}
+  .fuente p{margin:6px 0;font-size:.92rem;color:#38404f}
+  .fuente small{color:var(--suave)}
+  .fuente a{color:var(--acento)}
+  form.req{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  label{font-size:.85rem;color:var(--suave);display:flex;flex-direction:column;gap:4px}
+  select,input{font:inherit;padding:9px;border:1px solid var(--linea);border-radius:8px;background:#fcfcfa;color:inherit}
+  label.check{flex-direction:row;align-items:center;gap:8px}
+  ul.criterios{list-style:none;padding:0;margin:12px 0 0}
+  ul.criterios li{padding:6px 0;border-bottom:1px solid var(--linea);font-size:.92rem}
+  footer{margin-top:28px;font-size:.82rem;color:var(--suave)}
+  footer a{color:var(--acento)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="etiqueta">Herramienta no oficial</span>
+    <h1>Asistente de bases · Beca IA Corfo 2026</h1>
+    <p>Pregunta sobre el procedimiento de postulación del diplomado “Desarrollador Fullstack de Agentes Conversacionales”. Cada respuesta cita la sección exacta de donde sale el dato, y si el documento no lo dice, el asistente lo reconoce.</p>
+    <div id="estado">Conectando con el servidor…</div>
+  </header>
+
+  <section class="tarjeta" aria-labelledby="t-pregunta">
+    <h2 id="t-pregunta">Tu pregunta</h2>
+    <form id="f-pregunta">
+      <textarea id="pregunta" maxlength="500" placeholder="Ej: ¿Cuántas horas dura el curso?" required></textarea>
+      <div class="fila">
+        <button id="b-preguntar" type="submit">Preguntar</button>
+        <span class="contador" id="contador">0/500</span>
+      </div>
+    </form>
+    <div class="ejemplos" aria-label="Preguntas de ejemplo">
+      <button class="ejemplo" type="button">¿Hasta cuándo puedo postular?</button>
+      <button class="ejemplo" type="button">Si el correo de matrícula me llega el 21 de diciembre, ¿hasta cuándo puedo pagar?</button>
+      <button class="ejemplo" type="button">¿Cómo eligen a los seleccionados?</button>
+      <button class="ejemplo" type="button">¿Cuánto pagan de sueldo durante el curso?</button>
+    </div>
+  </section>
+
+  <section class="tarjeta" id="resultado" hidden aria-live="polite">
+    <div class="meta" id="meta"></div>
+    <div id="texto"></div>
+    <div id="aviso"></div>
+    <details id="d-herramienta" hidden><summary>Resultado de la herramienta</summary><pre id="herramienta"></pre></details>
+    <details id="d-fuentes" open><summary>Fragmentos recuperados</summary><div id="fuentes"></div></details>
+  </section>
+
+  <section class="tarjeta" aria-labelledby="t-req">
+    <h2 id="t-req">Verificador de requisitos</h2>
+    <form class="req" id="f-req">
+      <label>Edad<input name="edad" type="number" min="0" max="120" value="30" required></label>
+      <label>Nacionalidad
+        <select name="nacionalidad">
+          <option value="chilena">Chilena</option>
+          <option value="extranjera_con_permanencia_definitiva">Extranjera con permanencia definitiva</option>
+          <option value="extranjera_sin_permanencia_definitiva">Extranjera sin permanencia definitiva</option>
+        </select></label>
+      <label>Formación
+        <select name="formacion">
+          <option value="titulo_informatica_o_afin">Título en informática o carrera afín</option>
+          <option value="titulo_otra_carrera">Título en otra carrera</option>
+          <option value="sin_titulo">Sin título</option>
+        </select></label>
+      <label>Años de experiencia programando<input name="anos_experiencia_programacion" type="number" min="0" max="60" step="0.5" value="3" required></label>
+      <label class="check"><input name="deudor_pension_alimentos" type="checkbox"> Inscrito/a en el Registro de Deudores de Pensiones de Alimentos</label>
+      <div><button type="submit">Verificar</button></div>
+    </form>
+    <div id="r-req" aria-live="polite"></div>
+  </section>
+
+  <footer>
+    <p>Fuentes: procedimiento de inscripción para postulantes, código 26PFC-303139, y página de la convocatoria (consultada el 11-12-2026). Esto no reemplaza la información oficial de Corfo.</p>
+    <p><a href="/docs">Documentación de la API</a> · En el plan gratuito, la primera carga tras un rato sin uso puede tardar cerca de un minuto.</p>
+  </footer>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, texto) => { const n = document.createElement(tag); if (cls) n.className = cls; if (texto != null) n.textContent = texto; return n; };
+
+fetch("/health").then(r => r.json()).then(h => {
+  $("estado").textContent = h.llm_configurado
+    ? `Modelo: ${h.modelo} · ${h.secciones} secciones cargadas`
+    : `Modo extractivo (sin modelo configurado) · ${h.secciones} secciones cargadas`;
+}).catch(() => { $("estado").textContent = "No pude contactar al servidor."; });
+
+$("pregunta").addEventListener("input", e => { $("contador").textContent = `${e.target.value.length}/500`; });
+document.querySelectorAll(".ejemplo").forEach(b => b.addEventListener("click", () => {
+  $("pregunta").value = b.textContent; $("contador").textContent = `${b.textContent.length}/500`; enviar();
+}));
+$("f-pregunta").addEventListener("submit", e => { e.preventDefault(); enviar(); });
+
+function pintarTexto(contenedor, texto) {
+  contenedor.replaceChildren();
+  texto.split(/(\[(?:sec|web)-\d{2}\])/g).forEach(parte => {
+    const m = parte.match(/^\[((?:sec|web)-\d{2})\]$/);
+    if (!m) { contenedor.append(document.createTextNode(parte)); return; }
+    const a = el("a", "cita", m[1]); a.href = `#f-${m[1]}`;
+    a.addEventListener("click", () => {
+      document.querySelectorAll(".resaltada").forEach(x => x.classList.remove("resaltada"));
+      const f = $(`f-${m[1]}`); if (f) f.classList.add("resaltada");
+    });
+    contenedor.append(a);
+  });
+}
+
+async function enviar() {
+  const pregunta = $("pregunta").value.trim();
+  if (pregunta.length < 3) return;
+  $("b-preguntar").disabled = true; $("b-preguntar").textContent = "Buscando…";
+  try {
+    const resp = await fetch("/api/preguntar", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({pregunta})});
+    const r = await resp.json();
+    if (!resp.ok) throw new Error(r.detail?.[0]?.msg || r.detail || `Error ${resp.status}`);
+    mostrar(r);
+  } catch (err) {
+    $("resultado").hidden = false; $("meta").replaceChildren(); $("fuentes").replaceChildren();
+    $("d-herramienta").hidden = true;
+    $("texto").textContent = ""; $("aviso").replaceChildren(el("div", "aviso error", `No se pudo responder: ${err.message}`));
+  } finally {
+    $("b-preguntar").disabled = false; $("b-preguntar").textContent = "Preguntar";
+  }
+}
+
+function mostrar(r) {
+  $("resultado").hidden = false;
+  const meta = $("meta"); meta.replaceChildren();
+  meta.append(el("span", "pill " + (r.tipo === "abstencion" ? "baja" : "alta"), r.tipo === "abstencion" ? "Sin fuente" : "Respuesta con fuentes"));
+  meta.append(el("span", "pill " + r.confianza, `Confianza ${r.confianza}`));
+  meta.append(el("span", "pill", r.modo === "llm" ? "Redactada por el modelo" : "Extractiva"));
+  if (r.herramienta) meta.append(el("span", "pill", `Herramienta: ${r.herramienta.nombre}`));
+  meta.append(el("span", "pill", `${r.latencia_ms} ms`));
+  pintarTexto($("texto"), r.respuesta);
+  $("aviso").replaceChildren(...(r.aviso ? [el("div", "aviso", r.aviso)] : []));
+  $("d-herramienta").hidden = !r.herramienta;
+  if (r.herramienta) $("herramienta").textContent = JSON.stringify(r.herramienta.resultado, null, 2);
+  const fuentes = $("fuentes"); fuentes.replaceChildren();
+  if (!r.fuentes.length) fuentes.append(el("p", null, "No se recuperaron fragmentos con evidencia suficiente."));
+  r.fuentes.forEach(f => {
+    const d = el("div", "fuente"); d.id = `f-${f.id}`;
+    d.append(el("b", null, `${f.id} · numeral ${f.numeral} · ${f.titulo}`));
+    d.append(el("p", null, f.extracto));
+    const s = el("small", null, `${f.fuente} · `); const a = el("a", null, "ver original"); a.href = f.url; a.target = "_blank"; a.rel = "noopener";
+    s.append(a); d.append(s); fuentes.append(d);
+  });
+  $("resultado").scrollIntoView({behavior: "smooth", block: "start"});
+}
+
+$("f-req").addEventListener("submit", async e => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const cuerpo = {edad: Number(fd.get("edad")), nacionalidad: fd.get("nacionalidad"), formacion: fd.get("formacion"),
+                  anos_experiencia_programacion: Number(fd.get("anos_experiencia_programacion")),
+                  deudor_pension_alimentos: fd.get("deudor_pension_alimentos") === "on"};
+  const caja = $("r-req"); caja.replaceChildren();
+  try {
+    const resp = await fetch("/api/requisitos", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(cuerpo)});
+    const r = await resp.json();
+    if (!resp.ok) throw new Error(r.detail?.[0]?.msg || `Error ${resp.status}`);
+    caja.append(el("div", "aviso " + (r.cumple ? "ok" : "error"), r.cumple ? "Cumple los requisitos revisados." : "No cumple al menos un requisito."));
+    const ul = el("ul", "criterios");
+    r.criterios.forEach(c => ul.append(el("li", null, `${c.cumple ? "✅" : "❌"} ${c.criterio}: ${c.detalle} (${c.fuentes.join(", ")})`)));
+    caja.append(ul);
+    r.advertencias.forEach(a => caja.append(el("p", null, "⚠️ " + a)));
+  } catch (err) { caja.append(el("div", "aviso error", err.message)); }
+});
+</script>
+</body>
+</html>
